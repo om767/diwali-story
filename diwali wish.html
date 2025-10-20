@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Epic of Diwali</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --glow-color: #f97316;
+            --dark-text: #4f1d13;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(ellipse at center, #ffedd5 0%, #fed7aa 50%, #fb923c 100%); 
+            color: var(--dark-text);
+            margin: 0;
+            overflow: hidden; 
+        }
+        .font-cinzel {
+            font-family: 'Cinzel Decorative', cursive;
+        }
+
+        /* --- INTRO SCREEN STYLES --- */
+        #intro-screen {
+            position: fixed; 
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 1rem;
+            z-index: 100;
+            background: radial-gradient(circle at center, #ffe0b2 0%, #ffcc80 25%, #ffb74d 50%, #ffa726 75%, #f57c00 100%);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+        #intro-screen.hidden {
+            opacity: 0;
+            transform: scale(0.95);
+            pointer-events: none;
+        }
+        #intro-screen h1 {
+            color: #c2410c;
+            text-shadow: 0 0 10px var(--glow-color), 0 0 20px var(--glow-color);
+        }
+        .btn-epic {
+            background: linear-gradient(45deg, #f59e0b, #ef4444);
+            transition: all 0.3s ease;
+            box-shadow: 0 0 15px rgba(245, 158, 11, 0.4), inset 0 0 5px rgba(255,255,255,0.3);
+            border: 1px solid #f59e0b;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: white;
+            padding: 0.75rem 2rem;
+            font-size: 1.25rem;
+            border-radius: 0.5rem;
+        }
+        .btn-epic:hover {
+            transform: scale(1.05) translateY(-2px);
+            box-shadow: 0 0 25px rgba(245, 158, 11, 0.7), inset 0 0 10px rgba(255,255,255,0.4);
+        }
+
+        /* --- FULLSCREEN STORY PLAYER AND WISHES SCREEN STYLES --- */
+        #story-player, #wishes-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 1s ease-in-out;
+            background-color: #000; /* Black background for the bars */
+        }
+        #story-player.active, #wishes-screen.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        #scene-container {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+        }
+        .scene {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .scene.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .image-container {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+        
+        .story-image {
+            width: 100%;
+            height: 100%;
+            object-fit: contain; /* 'contain' for black bars */
+            transform: scale(1);
+            transition: transform 7s linear !important;
+        }
+        .scene.active .story-image {
+            transform: scale(1.15); /* Slowly zooms in */
+        }
+
+        .img-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 10;
+            background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, transparent 40%);
+        }
+
+        .caption-container {
+            position: absolute;
+            bottom: 120px;
+            left: 0;
+            right: 0;
+            z-index: 30;
+            display: flex;
+            justify-content: center;
+            padding: 0 1rem;
+        }
+        .caption {
+            font-size: 1.125rem;
+            line-height: 1.75;
+            max-width: 800px;
+            color: #fff;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            text-align: center;
+            
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 1s ease-out 0.5s, transform 1s ease-out 0.5s;
+        }
+        .caption.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        #nav-container {
+            position: absolute;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 30;
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 1rem;
+            box-sizing: border-box;
+        }
+        .nav-btn, .control-btn {
+            background-color: rgba(0,0,0,0.25);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: white;
+            transition: all 0.3s ease;
+            border-radius: 9999px;
+            padding: 0.75rem;
+            cursor: pointer;
+        }
+        .nav-btn:hover, .control-btn:hover {
+            background-color: rgba(0,0,0,0.5);
+            transform: scale(1.1);
+        }
+        .nav-btn:disabled {
+            opacity: 0.4 !important;
+            cursor: not-allowed;
+            transform: none;
+        }
+        #progress-bar-wrapper {
+            flex-grow: 1;
+            height: 4px;
+            background-color: rgba(255,255,255,0.2);
+            border-radius: 9999px;
+            margin: 0 1rem;
+            overflow: hidden;
+            position: relative;
+        }
+        #progress-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 100%;
+            background-color: #fff;
+            width: 0%;
+            transition: width 0.5s ease-out;
+            box-shadow: 0 0 10px rgba(255,255,255,0.7);
+        }
+        
+        /* --- FINAL WISHES SCREEN STYLES --- */
+        #wishes-screen .story-image {
+            transform: scale(1); 
+            transition: none;    
+        }
+        #wishes-screen .sparkle {
+            position: absolute;
+            z-index: 40;
+            background: radial-gradient(circle, #fff 0%, #ffc94d 50%, transparent 100%);
+            border-radius: 50%;
+            animation: sparkle-up 2s ease-out forwards;
+            opacity: 0;
+        }
+        @keyframes sparkle-up {
+            0% { transform: translateY(0) scale(0); opacity: 1; }
+            50% { opacity: 1; }
+            100% { transform: translateY(-200px) scale(1.5); opacity: 0; }
+        }
+        
+        /* --- RESTART BUTTON --- */
+        #restart-btn-container {
+            position: absolute;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 30;
+        }
+        #restart-btn {
+            background-color: rgba(0,0,0,0.25);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: white;
+            transition: all 0.3s ease;
+            border-radius: 9999px;
+            padding: 0.75rem;
+            display: flex;
+            align-items: center;
+            font-weight: 600;
+            padding-left: 1.25rem;
+            padding-right: 1.25rem;
+        }
+        #restart-btn:hover {
+            background-color: rgba(0,0,0,0.5);
+            transform: scale(1.1);
+        }
+        #restart-btn svg {
+            margin-right: 0.5rem;
+        }
+
+        /* --- NEW: Controls Container --- */
+        #controls-container {
+            position: absolute;
+            top: 2rem;
+            right: 2rem;
+            z-index: 40;
+            display: flex;
+            gap: 0.75rem;
+        }
+        #speech-btn.speaking, #mute-btn.muted {
+            color: var(--glow-color);
+            transform: scale(1.1);
+            filter: drop-shadow(0 0 10px var(--glow-color));
+        }
+        
+        /* --- NEW: Diwali Message Box Styles --- */
+        #diwali-message-box {
+            position: absolute;
+            top: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 30;
+            max-width: 600px;
+            width: 90%;
+            padding: 1.5rem 2rem;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 230, 180, 0.15));
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            text-align: center;
+            color: #fff;
+            opacity: 0;
+            transition: opacity 1s ease-in-out;
+        }
+        #diwali-message-box.visible {
+            opacity: 1;
+        }
+        #diwali-message-box p {
+            font-family: 'Cinzel Decorative', cursive;
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 0.75rem;
+            color: #FFD700;
+            text-shadow: 0 0 15px #FFD700, 0 0 25px rgba(255, 215, 0, 0.7);
+        }
+        #diwali-message-box span {
+            font-family: 'Inter', sans-serif;
+            font-size: 1.1rem;
+            line-height: 1.5;
+            color: #fff;
+            font-weight: 400;
+            text-shadow: 0 1px 4px rgba(0,0,0,0.5);
+        }
+
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            #intro-screen h1 {
+                font-size: 3.5rem;
+            }
+            .caption {
+                font-size: 1rem;
+            }
+            #restart-btn-container {
+                bottom: 1rem;
+            }
+            #controls-container {
+                top: 1rem;
+                right: 1rem;
+            }
+            #diwali-message-box {
+                top: 1rem;
+                padding: 1rem 1.2rem;
+                max-width: 95%;
+            }
+            #diwali-message-box p {
+                font-size: 1.3rem;
+            }
+            #diwali-message-box span {
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    
+    <div id="intro-screen">
+        <h1 class="font-cinzel text-5xl md:text-7xl font-bold mb-4">The Epic of Diwali</h1>
+        <p class="text-lg text-orange-900/90 mb-8">An interactive journey of light's triumph over darkness.</p>
+        <button id="start-btn" class="btn-epic font-bold">Begin the Journey</button>
+    </div>
+
+    <audio id="background-music" loop>
+        <source src="images/music.mpeg" type="audio/mpeg">
+    </audio>
+
+    <div id="story-player">
+        <div id="scene-container"></div>
+        
+        <div class="caption-container">
+            <p id="scene-caption" class="caption"></p>
+        </div>
+
+        <div id="nav-container">
+            <button id="prev-btn" class="nav-btn"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+            <div id="progress-bar-wrapper">
+                <div id="progress-bar"></div>
+            </div>
+            <button id="next-btn" class="nav-btn"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+        </div>
+
+        <div id="controls-container">
+            <button id="mute-btn" class="control-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            </button>
+            <button id="speech-btn" class="control-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <div id="wishes-screen">
+         <!-- Populated by JS -->
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const storyPlayer = document.getElementById('story-player');
+            const introScreen = document.getElementById('intro-screen');
+            const wishesScreen = document.getElementById('wishes-screen');
+            const sceneContainer = document.getElementById('scene-container');
+            const sceneCaption = document.getElementById('scene-caption');
+            const startBtn = document.getElementById('start-btn');
+            const nextBtn = document.getElementById('next-btn');
+            const prevBtn = document.getElementById('prev-btn');
+            const progressBar = document.getElementById('progress-bar');
+            
+            const music = document.getElementById('background-music');
+            const muteBtn = document.getElementById('mute-btn');
+            const speechBtn = document.getElementById('speech-btn');
+
+            let currentSceneIndex = 0;
+            let currentSceneElement = null;
+            let sparkleInterval = null;
+            let indianVoice = null;
+
+            function loadVoices() {
+                const voices = window.speechSynthesis.getVoices();
+                indianVoice = voices.find(voice => voice.lang === 'en-IN' || voice.name === 'Google UK English Female');
+                if (!indianVoice) {
+                    indianVoice = voices.find(voice => voice.lang.startsWith('en-'));
+                }
+            }
+
+            const utterance = new SpeechSynthesisUtterance();
+            utterance.onstart = () => speechBtn.classList.add('speaking');
+            utterance.onend = () => speechBtn.classList.remove('speaking');
+            utterance.onerror = () => speechBtn.classList.remove('speaking');
+
+            function speak(text) {
+                if (speechSynthesis.speaking) {
+                    speechSynthesis.cancel();
+                    return;
+                }
+                if (indianVoice) {
+                    utterance.voice = indianVoice;
+                }
+                utterance.text = text;
+                speechSynthesis.speak(utterance);
+            }
+
+            window.speechSynthesis.onvoiceschanged = loadVoices;
+            loadVoices();
+
+            const scenes = [
+                { content: `<img src="images/image 1.png" alt="Rama, Sita, and Lakshmana in exile" class="story-image">`, caption: "From Ayodhya's grandeur, Lord Rama began his 14-year exile, a test of honour, with his devoted wife Sita and loyal brother Lakshmana." },
+                { content: `<img src="images/image 2.png" alt="Ravana abducting Sita" class="story-image">`, caption: "In the forest's shadows, the demon king Ravana, blinded by pride, deceitfully abducted divine Sita, challenging dharma itself." },
+                { content: `<img src="images/image 3.png" alt="The great battle between Rama and Ravana" class="story-image">`, caption: "With an army of Vanaras led by the mighty Hanuman, Lord Rama waged a righteous war to rescue his beloved from Lanka." },
+                { content: `<img src="images/image 4.png" alt="Rama is victorious over Ravana" class="story-image">`, caption: "The cosmos watched as Rama's divine arrow struck true, ending Ravana's reign and proving that good will always conquer evil." },
+                { content: `<img src="images/image 5.png" alt="Ayodhya lit with diyas" class="story-image">`, caption: "On a moonless Amavasya night, every home in Ayodhya lit rows of earthen diyas, their light a pathway of love for their victorious king." },
+            ];
+
+            function showScene(index) {
+                speechSynthesis.cancel();
+                storyPlayer.classList.add('active');
+
+                if (currentSceneElement) {
+                    currentSceneElement.classList.remove('active');
+                }
+
+                const sceneData = scenes[index];
+                const newScene = document.createElement('div');
+                newScene.className = 'scene';
+                
+                newScene.innerHTML = `<div class="image-container">${sceneData.content}<div class="img-overlay"></div></div>`;
+                
+                sceneContainer.appendChild(newScene);
+
+                void newScene.offsetWidth; 
+                newScene.classList.add('active');
+                
+                setTimeout(() => {
+                    if (currentSceneElement) {
+                        currentSceneElement.remove();
+                    }
+                    currentSceneElement = newScene;
+                }, 1200);
+
+                sceneCaption.classList.remove('visible');
+                
+                setTimeout(() => {
+                    sceneCaption.textContent = sceneData.caption;
+                    sceneCaption.classList.add('visible');
+                }, 200);
+
+                progressBar.style.width = `${((index + 1) / scenes.length) * 100}%`;
+                prevBtn.disabled = index === 0;
+            }
+
+            function navigate(direction) {
+                const newIndex = currentSceneIndex + direction;
+                if (newIndex >= 0 && newIndex < scenes.length) {
+                    currentSceneIndex = newIndex;
+                    showScene(currentSceneIndex);
+                } else if (newIndex >= scenes.length) {
+                    showWishes();
+                }
+            }
+
+            function showWishes() {
+                speechSynthesis.cancel();
+                storyPlayer.classList.remove('active');
+
+                // --- THIS IS THE FINAL WISHES SCREEN SETUP ---
+                // Image + Message Box + Restart Button
+                wishesScreen.innerHTML = `
+                    <div class="image-container">
+                        <img src="images/image 6.png" alt="Happy Diwali" class="story-image">
+                    </div>
+                    <div id="diwali-message-box">
+                        <p>Shubh Deepavali!</p>
+                        <span>On this auspicious festival, may the glow of joy and happiness illuminate your life and your home.</span>
+                    </div>
+                    <div id="restart-btn-container">
+                        <button id="restart-btn">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                            Restart
+                        </button>
+                    </div>
+                `;
+                
+                wishesScreen.classList.add('active');
+                
+                setTimeout(() => {
+                    const messageBox = wishesScreen.querySelector('#diwali-message-box');
+                    if (messageBox) {
+                        messageBox.classList.add('visible');
+                    }
+                }, 500); 
+                
+                const restartBtn = wishesScreen.querySelector('#restart-btn');
+                restartBtn.addEventListener('click', () => {
+                    if (sparkleInterval) clearInterval(sparkleInterval);
+                    
+                    wishesScreen.classList.remove('active');
+                    
+                    setTimeout(() => {
+                        wishesScreen.innerHTML = ''; 
+                        introScreen.classList.remove('hidden'); 
+                        startBtn.disabled = false; 
+                        currentSceneIndex = 0; 
+                        music.pause();
+                        music.currentTime = 0;
+                    }, 1000); 
+                });
+                
+                if (sparkleInterval) clearInterval(sparkleInterval); 
+                sparkleInterval = setInterval(createSparkle, 200); 
+            }
+            
+            function createSparkle() {
+                const sparkle = document.createElement('div');
+                sparkle.className = 'sparkle';
+                const size = Math.random() * 10 + 5;
+                sparkle.style.width = `${size}px`;
+                sparkle.style.height = `${size}px`;
+                sparkle.style.left = `${Math.random() * 100}%`;
+                sparkle.style.bottom = `${Math.random() * 50 - 25}%`; 
+                sparkle.style.animationDelay = `${Math.random() * 2}s`;
+                wishesScreen.appendChild(sparkle);
+                setTimeout(() => sparkle.remove(), 2000);
+            }
+
+            startBtn.addEventListener('click', () => {
+                startBtn.disabled = true; 
+                introScreen.classList.add('hidden'); 
+                music.play();
+                setTimeout(() => {
+                    storyPlayer.classList.add('active'); 
+                    showScene(0); 
+                }, 500); 
+            });
+
+            nextBtn.addEventListener('click', () => navigate(1));
+            prevBtn.addEventListener('click', () => navigate(-1));
+            
+            speechBtn.addEventListener('click', () => {
+                if (sceneCaption.textContent) {
+                    speak(sceneCaption.textContent);
+                }
+            });
+
+            muteBtn.addEventListener('click', () => {
+                music.muted = !music.muted;
+                muteBtn.classList.toggle('muted', music.muted);
+                muteBtn.innerHTML = music.muted
+                    ? `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg>`
+                    : `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>`;
+            });
+        });
+    </script>
+</body>
+</html>
+
